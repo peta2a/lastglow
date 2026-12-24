@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Poslední světlo</title>
+<meta name="description" content="Veď světlušku nočním lesem. Světlo ubývá, jiskry ho vracejí. Jak daleko doletíš?">
+<meta property="og:title" content="Poslední světlo"><meta property="og:description" content="Veď světlušku nočním lesem. Světlo ubývá, jiskry ho vracejí. Jak daleko doletíš?">
+<meta property="og:type" content="website"><meta property="og:url" content="https://peta2a.github.io/lastglow/">
+<meta property="og:image" content="https://peta2a.github.io/lastglow/nahled.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#071a19"><link rel="icon" href="ikona-180.png"><link rel="apple-touch-icon" href="ikona-180.png"><link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark;--ink:#eef7dc;--glow:#dcf763;--bg:#071a19;--rose:#ff5c7f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+#hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,460px);padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;pointer-events:none}
+#hud button{pointer-events:auto;width:44px;height:44px;border:0;border-radius:50%;background:#0c2a28;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+#hud svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bar{height:16px;border-radius:9px;background:#0c2a28;overflow:hidden}
+#fill{height:100%;width:100%;background:var(--glow);border-radius:9px;transform-origin:left}
+#low #fill,.low #fill{background:var(--rose)}
+#row{display:flex;justify-content:space-between;align-items:center;font:600 16px/1.3 Grandstander,sans-serif;margin-bottom:4px}
+#pips{display:flex;gap:4px}#pips i{width:9px;height:9px;border-radius:50%;background:#2b524c}#pips i.on{background:var(--glow)}
+.panel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,440px);max-height:100%;overflow-y:auto;padding:12px 20px calc(max(16px,3vh) + env(safe-area-inset-bottom,0px));text-align:center}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.go.alt{background:#1b4a45;color:var(--ink)}.go.alt:hover{background:#246059}
+#lang{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:16px;height:44px;padding:4px 16px 0;border:0;border-radius:22px;background:#0c2a28;color:var(--ink);font:600 16px/1 Grandstander,sans-serif;cursor:pointer}
+#flies{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:4px}
+#flies button{height:58px;padding:0;border:2px solid transparent;border-radius:16px;background:#0c2a28;cursor:pointer}#flies button[aria-pressed=true]{border-color:var(--glow);background:#164540}
+#flies canvas{position:static;width:100%;height:54px;touch-action:auto;object-fit:contain}
+#fly{font-weight:700;margin-bottom:14px;min-height:1.5em}
+#task{background:#0f3936;border-radius:18px;padding:11px 16px 9px;margin-bottom:14px}#task b{display:block;font:600 20px/1.25 Grandstander,sans-serif}#task span{display:block;font-size:15px;text-wrap:balance}
+#goal{font:600 15px/1.3 Grandstander,sans-serif;margin-top:6px;text-align:center}#goal.ok{color:var(--glow)}
+#toast{position:fixed;top:calc(92px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 20px 9px;border-radius:22px;background:var(--glow);color:#12302b;font:800 18px/1.2 Grandstander,sans-serif;text-align:center;pointer-events:none}
+#new{color:var(--glow);font:600 19px/1.3 Grandstander,sans-serif}
+#end{bottom:auto;top:50%;transform:translate(-50%,-50%);padding-block:0}
+@media(max-height:640px){#start p.how{display:none}#start .go{padding-block:14px 11px}}
+h1,h2{font:800 clamp(36px,10vw,48px)/1.05 Grandstander,sans-serif;margin:0 0 8px;text-wrap:balance}
+h1 small{display:block;font-size:.5em;font-weight:600;margin-top:2px}h2{font-size:36px}p{margin:0 0 14px;text-wrap:balance}
+.go{font:800 19px/1 Grandstander,sans-serif;padding:18px clamp(15px,4.6vw,26px) 15px;white-space:nowrap;border:0;border-radius:30px;background:var(--glow);color:#12302b;cursor:pointer}
+.go:hover{background:#edff9a}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#m{font:800 76px/1 Grandstander,sans-serif;color:var(--glow);margin:6px 0 4px}
+</style></head><body>
+<canvas id="c" aria-label="Herní plocha: světluška v nočním lese"></canvas>
+<div id="hud" hidden>
+  <div><div id="row"><span id="alt">0 m</span><span id="pips"></span><span id="sec">12 s</span></div><div id="bar"><div id="fill"></div></div><div id="goal" hidden></div></div>
+  <button id="snd" aria-label="Vypnout zvuk"></button>
+  <button id="pau" aria-label="Pozastavit hru"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+</div>
+<button id="lang"></button>
+<div id="toast" role="status" hidden></div>
+<section class="panel" id="start"><h1><span id="name">Poslední světlo</span><small id="sub" hidden></small></h1>
+<p class="how" id="how">Táhni prstem nebo hýbej myší. Jiskra přidá 2 vteřiny světla, náraz 3 sebere. Pět jisker bez nárazu rozsvítí les.</p>
+<div id="flies" role="group" aria-label="Výběr světlušky"></div><p id="fly"></p>
+<div id="task"><b id="tn"></b><span id="ts"></span></div>
+<div class="acts"><button class="go" id="daily">Dnešní výzva</button><button class="go alt" id="play">Volný let</button></div></section>
+<section class="panel" id="end" hidden><h2 id="et">Světlo zhaslo</h2><div id="m">0 m</div><p id="info"></p><p id="new" hidden></p><div class="acts"><button class="go" id="again">Letět znovu</button><button class="go alt" id="home">Domů</button></div></section>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),mk=document.createElement('canvas'),mg=mk.getContext('2d');
+const PW=400,MAX=15,TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+let k=1,VW=PW,VH=720,ox=0,dpr=1,back,tile,best=0,muted=false,clock=0,S;
+// uložený postup: jiskry celkem, vybraná světluška, denní výzvy
+let D={total:0,skin:0,wins:0,streak:0,last:'',day:'',dayBest:0};
+const read=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}window.psNative?.save(k,String(v))};
+function load(){best=+read('ps-best')||0;muted=read('ps-mute')==='1';try{D={...D,...JSON.parse(read('ps-data')||'{}')}}catch{}if(!open(D.skin))D.skin=0;const l=read('ps-lang');speak(LANG[l]?l:/^(cs|sk)/i.test(navigator.language||'')?'cs':'en')}
+const save=()=>{put('ps-best',best);put('ps-mute',muted?'1':'0');put('ps-data',JSON.stringify(D))};
+const pl=(n,a,b,c)=>n+' '+(n===1?a:n>1&&n<5?b:c),en=(n,w)=>n+' '+w+(n===1?'':'s'),jisk=n=>pl(n,'jiskru','jiskry','jisker');
+/* ---------- texty ---------- */
+const LANG={
+cs:{name:'Poslední světlo',sub:'',other:'English',how:'Táhni prstem nebo hýbej myší. Jiskra přidá 2 vteřiny světla, náraz 3 sebere. Pět jisker bez nárazu rozsvítí les.',touch:'Táhni prstem. Jiskra přidá 2 vteřiny světla, náraz 3 sebere. Pět jisker bez nárazu rozsvítí les.',
+  daily:'Dnešní výzva',free:'Volný let',home:'Domů',again:'Letět znovu',retry:'Zkusit znovu',go:'Pokračovat',pause:'Pauza',wait:'Světluška na tebe počká.',
+  out:'Světlo zhaslo',rec:'Nový rekord!',today:'Dnešní rekord!',won:'Výzva splněna!',bonus:'Výzva splněna! +40 jisker',ok:'Výzva splněna',
+  flies:['Světluška','Malinka','Modřenka','Čmelda','Kometa','Královna noci'],pick:'Výběr světlušky',locked:'zamčená',
+  task:t=>({m:`Doleť do ${t.n} metrů`,s:`Seber ${t.n} jisker v jednom letu`,f:`Rozsviť celý les ${t.n}× v jednom letu`,c:`Uleť ${t.n} metrů bez nárazu`})[t.k],
+  prog:(a,t)=>`Výzva: ${a} z ${t.n} ${{m:'m',s:'jisker',f:'rozsvícení',c:'m bez nárazu'}[t.k]}`,
+  gain:n=>`Máš o ${jisk(n)} víc.`,dayBest:n=>`Dnes nejdál: ${n} m.`,best:n=>`Tvůj rekord: ${n} m.`,line:n=>`Tvůj rekord ${n} m`,
+  wait4:(f,n,h)=>`${f} čeká na ${jisk(n)}, máš jich ${h}.`,fresh:l=>'Nová světluška: '+l,
+  streak:n=>`Držíš sérii ${pl(n,'den','dny','dní')}.`,done:'Splněno.',tomorrow:'Zítra čeká nová výzva.',prize:'Odměna 40 jisker.',each:'Každý den nový úkol a nová trať.',
+  have:(f,n)=>`${f}. Celkem máš ${jisk(n)}.`,wins:(f,n,h)=>`${f}: splň ${n} denních výzev (máš ${h})`,need:(f,n,h)=>`${f}: nasbírej ${jisk(n)} (máš ${h})`,
+  on:'Zapnout zvuk',off:'Vypnout zvuk',hold:'Pozastavit hru',board:'Herní plocha: světluška v nočním lese'},
+en:{name:'Last Glow',sub:'Firefly Escape',other:'Čeština',how:'Drag your finger or move the mouse. A spark adds 2 seconds of light, a hit takes 3. Five sparks without a hit light up the forest.',touch:'Drag your finger. A spark adds 2 seconds of light, a hit takes 3. Five sparks without a hit light up the forest.',
+  daily:'Daily challenge',free:'Free flight',home:'Home',again:'Fly again',retry:'Try again',go:'Continue',pause:'Paused',wait:'Your firefly will wait for you.',
+  out:'The light went out',rec:'New best!',today:'Best of the day!',won:'Challenge complete!',bonus:'Challenge complete! +40 sparks',ok:'Challenge complete',
+  flies:['Firefly','Raspberry','Bluebell','Bumble','Comet','Night Queen'],pick:'Choose a firefly',locked:'locked',
+  task:t=>({m:`Reach ${t.n} metres`,s:`Collect ${t.n} sparks in one flight`,f:`Light up the forest ${t.n}× in one flight`,c:`Fly ${t.n} metres without a hit`})[t.k],
+  prog:(a,t)=>`Challenge: ${a} of ${t.n} ${{m:'m',s:'sparks',f:'light-ups',c:'m without a hit'}[t.k]}`,
+  gain:n=>`You earned ${en(n,'spark')}.`,dayBest:n=>`Best today: ${n} m.`,best:n=>`Your best: ${n} m.`,line:n=>`Your best ${n} m`,
+  wait4:(f,n,h)=>`${f} unlocks at ${n} sparks, you have ${h}.`,fresh:l=>'New firefly: '+l,
+  streak:n=>`You're on a ${n}-day streak.`,done:'Done.',tomorrow:'A new challenge comes tomorrow.',prize:'Reward: 40 sparks.',each:'New task and new course every day.',
+  have:(f,n)=>`${f}. You have ${en(n,'spark')}.`,wins:(f,n,h)=>`${f}: complete ${n} daily challenges (${h} so far)`,need:(f,n,h)=>`${f}: collect ${n} sparks (${h} so far)`,
+  on:'Turn sound on',off:'Turn sound off',hold:'Pause game',board:'Game area: a firefly in a night forest'}};
+let lang='cs',T=LANG.cs;
+function speak(l){lang=l;T=LANG[l];document.documentElement.lang=l;for(const[i,k]of[['how',matchMedia('(pointer:coarse)').matches?'touch':'how'],['daily','daily'],['play','free'],['home','home'],['lang','other'],['name','name'],['sub','sub']])$(i).textContent=T[k];$('sub').hidden=!T.sub;document.title=T.sub?T.name+': '+T.sub:T.name;$('lang').lang=l==='cs'?'en':'cs';$('flies').setAttribute('aria-label',T.pick);$('pau').setAttribute('aria-label',T.hold);cv.setAttribute('aria-label',T.board)}
+const FLIES=[
+ {need:0,b:'#f4ff9e',l:'#b7cf48',h:'#6d4454',g:'225,250,110'},
+ {need:60,b:'#ffc4dd',l:'#e8699f',h:'#7a2850',g:'255,140,190',x:'spots'},
+ {need:150,b:'#c4f1ff',l:'#4fb2dc',h:'#28507a',g:'120,215,255',x:'long'},
+ {need:300,b:'#ffd75c',l:'#3a2630',h:'#3a2630',g:'255,205,90',x:'fat'},
+ {need:600,b:'#ffffff',l:'#ffb27a',h:'#8a3f2c',g:'255,190,140',x:'trail'},
+ {wins:5,b:'#e3ccff',l:'#9a74dc',h:'#47307a',g:'190,150,255',x:'crown'}];
+const open=i=>{const f=FLIES[i];return!!f&&(f.wins?D.wins>=f.wins:D.total>=f.need)};
+/* ---------- denní výzva: stejná trať i úkol pro všechny v daný den ---------- */
+const dkey=(off=0)=>{const d=new Date;d.setDate(d.getDate()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const next=o=>f=>{o[f]=o[f]+0x6D2B79F5>>>0;let t=o[f];t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+function task(day){const o={a:hash('ukol'+day)},q=()=>next(o)('a');q();const n=Math.floor(q()*3),d=Math.round(Date.UTC(...day.split('-').map((v,i)=>v-(i===1)))/864e5)%4;
+  return[{k:'m',n:200+n*40},{k:'s',n:20+n*4},{k:'f',n:2+(n>1)},{k:'c',n:80+n*20}][d]}
+const prog=t=>Math.min(t.n,t.k==='s'?S.sparks:t.k==='f'?S.flashes:Math.floor((S.cam-(t.k==='c'?S.hitAt:0))/30));
+const fresh=(mode,day='')=>({mode,day,done:false,flashes:0,hitAt:0,banked:false,rh:day?hash('trat'+day):Math.random()*2**32>>>0,rs:day?hash('jiskry'+day):Math.random()*2**32>>>0,t:0,cam:0,x:200,y:VH*.66,tx:200,ty:VH*.66,vx:0,light:12,haz:[],sp:[],pt:[],nextH:980,nextS:400,lastX:200,sparks:0,chain:0,flash:0,inv:0,shake:0,dead:0,old:day?(D.day===day?D.dayBest:0):best,rec:false});
+
+/* ---------- zvuk ---------- */
+let ac;
+function tone(f,d=.2,type='sine',v=.12,to=f){if(muted||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a).connect(ac.destination);o.start();o.stop(n+d)}
+function wake(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.()?.catch?.(()=>{})}catch{}}
+const scale=[523,587,659,784,880];
+
+/* ---------- předkreslený les ---------- */
+function leaf(c,x,y,l,a,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.5,-l*.34,l,0);c.quadraticCurveTo(l*.5,l*.34,0,0);c.fill();c.restore()}
+function make(w,h,f){const c=document.createElement('canvas');c.width=Math.ceil(w*k*dpr);c.height=Math.ceil(h*k*dpr);const x=c.getContext('2d');x.scale(k*dpr,k*dpr);f(x);return c}
+function build(){
+  let s=7;const r=(a,b)=>{s=(s*16807)%2147483647;return a+s/2147483647*(b-a)};
+  tile=make(PW+120,900,c=>{c.translate(60,0);c.fillStyle='#2f7463';c.fillRect(-60,0,520,900);
+    const wrap=f=>{for(const d of[-900,0,900]){c.save();c.translate(0,d);f();c.restore()}};
+    for(let i=0;i<5;i++){const x=r(30,370),w=r(14,34);c.fillStyle='#286657';c.fillRect(x,0,w,900);c.fillStyle='#37816c';c.fillRect(x,0,4,900)}
+    for(let i=0;i<46;i++){const x=r(0,400),y=r(0,900),a=r(0,TAU),l=r(26,62),q=['#22594c','#3f8f73','#2a6b5a','#4a9c78'][i%4];wrap(()=>{for(let j=-1;j<2;j++)leaf(c,x,y,l,a+j*.7,q)})}
+    for(const d of[-1,1]){const e=d<0?0:PW;c.fillStyle='#4a3a3f';c.fillRect(d<0?-60:PW,0,60,900);c.fillStyle='#6a5350';c.fillRect(d<0?-7:PW,0,7,900);
+      for(let i=0;i<14;i++){const y=r(0,900),x=e+d*r(16,48),h=r(30,90);wrap(()=>{c.strokeStyle='#372a31';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y+h/2,x-2,y+h);c.stroke()})}
+      for(let i=0;i<9;i++){const y=r(0,900),a=(d<0?0:Math.PI)+r(-.8,.8);wrap(()=>{leaf(c,e+d*3,y,r(18,30),a,'#5fae7c')})}}
+  });
+  back=make(VW,VH,c=>{const q=c.createLinearGradient(0,0,0,VH);q.addColorStop(0,'#0d3a38');q.addColorStop(1,'#071a19');c.fillStyle=q;c.fillRect(0,0,VW,VH);
+    ['#10423e','#0c3432','#092725'].forEach((col,n)=>{const st=[86,130,190][n];for(let x=r(-40,20);x<VW;x+=st*r(.7,1.3)){const w=[12,24,44][n]*r(.8,1.2);c.fillStyle=col;c.beginPath();c.moveTo(x-w*.8,VH);c.quadraticCurveTo(x,VH*.8,x,0);c.lineTo(x+w,0);c.quadraticCurveTo(x+w,VH*.8,x+w*1.8,VH);c.fill();
+      for(let j=0;j<3;j++){const y=r(.05,.8)*VH,d=r(0,1)<.5?-1:1,l=r(40,90);c.strokeStyle=col;c.lineWidth=w*.3;c.beginPath();c.moveTo(x+w/2,y);c.quadraticCurveTo(x+d*l*.5,y-4,x+d*l,y-34);c.stroke();for(let m=0;m<4;m++)leaf(c,x+d*l*(.5+m*.17),y-12-m*7,30,r(0,TAU),col)}}
+      c.fillStyle=col;for(let x=-20;x<VW+20;x+=26)leaf(c,x,VH+6,[150,110,70][n]*r(.6,1),-Math.PI/2+r(-.6,.6),col)})});
+}
+function size(){const w=innerWidth||1,h=innerHeight||1,oh=VH;dpr=Math.min(devicePixelRatio||1,2);k=Math.min(h/720,w/PW);VW=w/k;VH=h/k;ox=(VW-PW)/2;cv.width=w*dpr;cv.height=h*dpr;mk.width=Math.ceil((PW+120)/4);mk.height=Math.ceil(VH/4);build();if(S){S.y=cl(S.y+VH-oh,90,VH-30);S.ty=S.y}}
+
+/* ---------- svět ---------- */
+// y = výška ve světě; na obrazovce sy(y)
+const sy=y=>VH-(y-S.cam),speed=()=>120+Math.min(150,S.t*1.6);
+function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,t=cl(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+const root=h=>h.s<0?-8:PW+8,tip=h=>h.s<0?h.len:PW-h.len;
+const near=(h,x,y)=>h.k==='b'?segD(x,y,root(h),h.y,tip(h),h.y+h.up)-7:Math.hypot(x-h.x,y-h.y)-(h.k==='s'?15:13);
+// rychlost letu ve chvíli, kdy světluška dorazí do výšky y: trať nezávisí na zařízení
+const timeAt=y=>{y=Math.max(0,y-500);return y<18281?(Math.sqrt(14400+3.2*y)-120)/1.6:93.75+(y-18281)/270};
+function spawn(){const rnd=next(S),H=(a,b)=>a+rnd('rh')*(b-a),J=(a,b)=>a+rnd('rs')*(b-a);
+  while(S.nextH<S.cam+VH+400){const y=S.nextH,q=H(0,1),kind=y>6000&&q<.24?'m':y>2600&&q<.5?'s':'b';
+    if(kind==='b'){const p=S.haz[S.haz.length-1],a=H(0,1),b=H(0,1),s=p?.k==='b'&&a<.72?-p.s:b<.5?-1:1;S.haz.push({k:'b',s,y,len:H(130,cl(190+y/60,190,255)),up:H(-20,45),v:H(0,9)})}
+    else if(kind==='s')S.haz.push({k:'s',y,cx:H(120,280),x:200,amp:H(50,105),w:H(1,1.7),ph:H(0,TAU)});
+    else S.haz.push({k:'m',y,x:H(50,350),ph:H(0,TAU)});
+    S.nextH+=H(205,265)}
+  while(S.nextS<S.cam+VH+120){let x,y=S.nextS;for(let i=0;i<14;i++){x=cl(S.lastX+J(-170,170),36,PW-36);if(S.haz.every(h=>h.k!=='b'||near(h,x,y)>27))break;y+=6}
+    S.sp.push({x,y,ph:J(0,TAU)});S.lastX=x;const T=timeAt(y);S.nextS=Math.max(S.nextS,y-30)+(120+Math.min(150,T*1.6))*(1.25+Math.min(1.05,T/105))*J(.75,1.25)}
+}
+function burst(x,y,n,c){for(let i=0;i<n;i++){const a=R(0,TAU),v=R(30,170);S.pt.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:R(.3,.8),c})}}
+function step(dt){
+  clock+=dt;
+  if(S.mode==='start'){S.cam+=26*dt;S.x=200+Math.sin(clock*.8)*70;S.vx=Math.cos(clock*.8)*56;S.y=VH*.2+Math.sin(clock*1.7)*16;S.light=8;return}
+  if(S.mode!=='play'&&S.mode!=='dying')return;
+  S.pt=S.pt.filter(p=>(p.l-=dt)>0);for(const p of S.pt){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt}
+  S.shake=Math.max(0,S.shake-dt*3);
+  if(S.mode==='dying'){S.dead+=dt;S.y+=S.dead*130*dt;if(S.dead>1.3)finish();return}
+  S.t+=dt;S.cam+=speed()*dt;S.light-=dt;S.inv=Math.max(0,S.inv-dt);S.flash=Math.max(0,S.flash-dt);
+  if(keys.size){const v=430*dt;S.tx=cl(S.tx+(keys.has('ArrowRight')-keys.has('ArrowLeft'))*v,16,PW-16);S.ty=cl(S.ty+(keys.has('ArrowDown')-keys.has('ArrowUp'))*v,90,VH-30)}
+  const e=1-Math.exp(-13*dt),px=S.x;S.x+=(S.tx-S.x)*e;S.y+=(S.ty-S.y)*e;S.vx+=((S.x-px)/dt-S.vx)*.2;
+  spawn();const wy=S.cam+VH-S.y;
+  for(const h of S.haz){if(h.k==='s')h.x=h.cx+Math.sin(S.t*h.w+h.ph)*h.amp;if(h.k==='m'&&sy(h.y)>-20){h.x+=cl(S.x-h.x,-1,1)*48*dt;h.y-=22*dt}
+    if(!S.inv&&near(h,S.x,wy)<9){S.light-=3;S.inv=1.3;S.shake=calm?0:1;S.chain=0;S.hitAt=S.cam;window.psNative?.hit();burst(S.x,S.y,16,'#ff5c7f');tone(190,.35,'triangle',.25,60);pips()}}
+  S.sp=S.sp.filter(p=>{if(Math.hypot(p.x-S.x,p.y-wy)>31)return sy(p.y)<VH+40;
+    S.sparks++;S.chain++;S.light=Math.min(MAX,S.light+2);tone(scale[(S.chain-1)%5],.3,'sine',.16);window.psNative?.spark();burst(p.x,sy(p.y),calm?3:10,FLIES[D.skin].b);
+    if(S.chain%5===0){S.flash=2.6;S.flashes++;[659,880,1175].forEach((f,i)=>setTimeout(tone,90*i+80,f,.5,'sine',.1))}pips();return false});
+  S.haz=S.haz.filter(h=>sy(h.y)<VH+90);
+  if(S.light<4&&Math.floor(S.light*1.5)!==Math.floor((S.light+dt)*1.5))tone(98,.14,'sine',.22,70);
+  const m=Math.floor(S.cam/30);if(m>best)best=m;if(m>S.old)S.rec=true;
+  if(S.day){if(D.day!==S.day){D.day=S.day;D.dayBest=0}D.dayBest=Math.max(D.dayBest,m);if(!S.done&&D.last!==S.day&&prog(task(S.day))>=task(S.day).n)win()}
+  if(FLIES[D.skin].x==='trail'&&!calm&&Math.random()<dt*40)S.pt.push({x:S.x+R(-4,4),y:S.y+20,vx:R(-12,12),vy:R(60,120),l:R(.3,.7),c:'#ffb27a'})
+  if(S.light<=0){S.light=0;S.mode='dying';tone(330,1.1,'sine',.16,70)}
+}
+
+/* ---------- kreslení ---------- */
+function glow(c,x,y,r,rgb,a){const q=c.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${rgb},${a})`);q.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=q;c.fillRect(x-r,y-r,r*2,r*2)}
+const radius=()=>{let l=90+215*Math.pow(S.light/MAX,.85);if(S.mode==='end')return 0;if(S.mode==='dying')l*=Math.max(0,1-S.dead);if(S.light<4&&!calm)l*=1+Math.sin(clock*13)*.04;return l+Math.min(1,S.flash*1.6)*620};
+function thorns(h,f){const a=root(h),b=tip(h),n=Math.floor(h.len/26);for(let i=1;i<=n;i++){const t=i/n,x=a+(b-a)*t,y=sy(h.y+h.up*t)+Math.sin(t*3+h.v)*4;f(x,y,(i+Math.floor(h.v))%2?1:-1,8.5-t*3)}}
+function hazard(h){const y=sy(h.y);
+  if(h.k==='b'){const a=root(h),b=tip(h),ye=sy(h.y+h.up);for(const[o,c,w]of[[5,'#231a26',1],[0,'#6d4a52',1],[-3,'#9a6b66',.35]]){g.fillStyle=c;g.beginPath();g.moveTo(a,y-10*w+o);g.quadraticCurveTo((a+b)/2,(y+ye)/2-7*w+o+3,b,ye);g.quadraticCurveTo((a+b)/2,(y+ye)/2+8*w+o+3,a,y+11*w+o);g.fill()}
+    thorns(h,(x,y,d,w)=>{g.fillStyle='#ff5c7f';g.beginPath();g.moveTo(x-5,y);g.lineTo(x+(h.s<0?4:-4),y+d*(w+11));g.lineTo(x+5,y);g.fill()});leaf(g,a+(b-a)*.35,(y+ye)/2,34,h.s<0?-.9:-2.2,'#5fae7c')}
+  else if(h.k==='s'){g.strokeStyle='#cfe3d2';g.lineWidth=1.5;g.beginPath();g.moveTo(h.cx,y-190);g.lineTo(h.x,y-10);g.stroke();g.strokeStyle='#1c1424';g.lineWidth=3;for(const d of[-1,1])for(let i=0;i<4;i++){const f=Math.sin(clock*6+i)*2;g.beginPath();g.moveTo(h.x,y);g.quadraticCurveTo(h.x+d*20,y-16+i*8+f,h.x+d*24,y-4+i*9+f);g.stroke()}
+    g.fillStyle='#33203c';g.beginPath();g.ellipse(h.x,y,15,16,0,0,TAU);g.fill();g.fillStyle='#ff5c7f';g.beginPath();g.moveTo(h.x-6,y-10);g.lineTo(h.x+6,y-10);g.lineTo(h.x-5,y-1);g.lineTo(h.x+5,y-1);g.fill()}
+  else{const f=.55+Math.abs(Math.sin(clock*11+h.ph))*.5;for(const d of[-1,1]){g.fillStyle='#a98f86';g.beginPath();g.moveTo(h.x,y-6);g.quadraticCurveTo(h.x+d*20*f,y-26,h.x+d*30*f,y-8);g.quadraticCurveTo(h.x+d*20*f,y+16,h.x,y+8);g.fill();g.fillStyle='#4c3444';g.beginPath();g.arc(h.x+d*17*f,y-7,4.5,0,TAU);g.fill()}g.fillStyle='#55404c';g.beginPath();g.ellipse(h.x,y,6,13,0,0,TAU);g.fill()}
+}
+function hints(h){const y=sy(h.y);if(h.k==='b'){g.fillStyle='rgba(255,92,127,.34)';thorns(h,(x,y,d,w)=>{g.beginPath();g.arc(x+(h.s<0?3:-3),y+d*(w+8),2,0,TAU);g.fill()})}
+  else{g.fillStyle=h.k==='s'?'#ff5c7f':'#ffd9c4';for(const d of[-1,1]){g.beginPath();g.arc(h.x+d*5,y+(h.k==='s'?8:-9),2.6,0,TAU);g.fill()}}}
+function body(c,F,lit,vx,flap){const fat=F.x==='fat'?1.35:1,len=F.x==='long'?1.35:1;
+  for(const d of[-1,1]){c.save();c.scale(d,1);c.rotate(-.35+flap);c.fillStyle='rgba(226,247,240,.72)';c.beginPath();c.ellipse(15,-5,16,7,-.35,0,TAU);c.fill();c.restore()}
+  c.fillStyle=lit?F.b:'#7e8a6a';c.beginPath();c.ellipse(0,11*len,8.5*fat,12*len,0,0,TAU);c.fill();c.strokeStyle=F.l;c.fillStyle=F.l;c.lineWidth=F.x==='fat'?4:2;
+  if(F.x==='spots')for(const[a,b]of[[-3,8],[3.5,12],[-1.5,17]]){c.beginPath();c.arc(a,b,1.9,0,TAU);c.fill()}else for(const q of[9,15,...(len>1?[21]:[])]){const w=7*fat;c.beginPath();c.moveTo(-w,q);c.quadraticCurveTo(0,q+3,w,q);c.stroke()}
+  c.fillStyle=F.h;c.beginPath();c.ellipse(0,-1,7.5*fat,7,0,0,TAU);c.fill();c.beginPath();c.arc(0,-10,8,0,TAU);c.fill();
+  c.strokeStyle=F.h;c.lineWidth=2;for(const d of[-1,1]){if(F.x!=='crown'){c.beginPath();c.moveTo(d*3,-16);c.quadraticCurveTo(d*5,-24,d*10,-25);c.stroke()}c.fillStyle='#fff';c.beginPath();c.arc(d*3.7,-11,3.5,0,TAU);c.fill();c.fillStyle='#1b1020';c.beginPath();c.arc(d*3.7+cl(vx/200,-1.2,1.2),-12,1.8,0,TAU);c.fill()}
+  if(F.x==='crown'){c.fillStyle='#ffe06b';c.beginPath();for(const[a,b]of[[-7,-16],[-9,-26],[-4,-21],[0,-28],[4,-21],[9,-26],[7,-16]])c.lineTo(a,b);c.fill()}}
+function fly(){const F=FLIES[D.skin],out=S.mode==='dying'||S.mode==='end',x=S.x,y=S.y;glow(g,x,y+9,54+S.light/MAX*30,F.g,S.mode==='end'?0:out?.5*Math.max(0,1-S.dead):.6);
+  g.save();g.translate(x,y);g.rotate(cl(S.vx/900,-.5,.5));if(S.inv&&!calm&&Math.floor(clock*12)%2)g.globalAlpha=.45;body(g,F,!out,S.vx,out?.2:Math.sin(clock*38)*.35);g.restore()}
+function draw(){const u=k*dpr;g.setTransform(u,0,0,u,0,0);g.drawImage(back,0,0,VW,VH);
+  g.save();g.beginPath();g.rect(ox-60,0,PW+120,VH);g.clip();const j=S.shake*7;g.translate(ox+R(-j,j),R(-j,j));
+  const o=(S.cam*.999)%900;for(let y=o-900;y<VH;y+=900)g.drawImage(tile,-60,y,PW+120,901);
+  if(S.old>0&&S.mode==='play'){const y=sy(S.old*30+VH*.34);if(y>-20&&y<VH){g.strokeStyle='#eef7dc';g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(0,y);g.lineTo(PW,y);g.stroke();g.setLineDash([])}}
+  for(const h of S.haz)hazard(h);
+  const r=radius();mg.setTransform(.25,0,0,.25,15,0);mg.globalCompositeOperation='source-over';mg.clearRect(-60,0,PW+120,VH);mg.fillStyle='rgba(4,17,18,.94)';mg.fillRect(-60,0,PW+120,VH);mg.globalCompositeOperation='destination-out';
+  if(r>1){const q=mg.createRadialGradient(S.x,S.y,0,S.x,S.y,r);q.addColorStop(0,'#000');q.addColorStop(.5,'rgba(0,0,0,.86)');q.addColorStop(1,'rgba(0,0,0,0)');mg.fillStyle=q;mg.fillRect(-60,0,PW+120,VH)}
+  for(const p of S.sp)glow(mg,p.x,sy(p.y),46,'0,0,0',.5);
+  g.drawImage(mk,-60,0,mk.width*4,mk.height*4);
+  for(const h of S.haz)hints(h);
+  for(const p of S.sp){const y=sy(p.y),b=1+Math.sin(clock*5+p.ph)*.14;glow(g,p.x,y,26*b,'220,247,99',.55);g.save();g.translate(p.x,y);g.rotate(clock*.9+p.ph);g.fillStyle='#fbffd6';g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=(i%2?4:11)*b;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.fill();g.restore()}
+  if(S.old>0&&S.mode==='play'){const y=sy(S.old*30+VH*.34);if(y>90&&y<VH){g.fillStyle='#eef7dc';g.font='600 15px Grandstander,sans-serif';g.fillText(T.line(S.old),12,y-8)}}
+  for(const p of S.pt){g.globalAlpha=Math.min(1,p.l*2);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,2.8,0,TAU);g.fill()}g.globalAlpha=1;
+  fly();g.restore()}
+const txt=(e,s)=>{if(e.textContent!==s)e.textContent=s};
+function hud(){if($('hud').hidden)return;txt($('alt'),Math.floor(S.cam/30)+' m');txt($('sec'),Math.ceil(S.light)+' s');$('fill').style.transform=`scaleX(${S.light/MAX})`;$('hud').classList.toggle('low',S.light<4);if(S.day){const t=task(S.day),ok=S.done||D.last===S.day;$('goal').classList.toggle('ok',ok);txt($('goal'),ok?T.ok:T.prog(prog(t),t))}}
+function pips(){const n=S.chain?(S.chain-1)%5+1:0;$('pips').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}
+
+/* ---------- stavy a ovládání ---------- */
+const keys=new Set;let drag=null;
+function show(){const m=S.mode;$('start').hidden=$('lang').hidden=m!=='start';$('end').hidden=m!=='end'&&m!=='pause';$('hud').hidden=m==='start'||m==='end';cv.style.cursor=m==='play'?'none':'default'}
+let tt=0;function toast(m){txt($('toast'),m);$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600)}
+function win(){S.done=true;D.streak=D.last===dkey(-1)?D.streak+1:1;D.last=S.day;D.wins++;D.total+=40;S.bonus=40;S.light=Math.min(MAX,S.light+3);save();toast(T.bonus);[523,659,784,1047].forEach((f,i)=>setTimeout(tone,i*110,f,.45,'sine',.13))}
+function bank(){if(S.banked)return[];S.banked=true;const had=S.had;D.total+=S.sparks;save();return owned().filter(i=>!had.includes(i)).map(i=>T.flies[i])}
+const owned=()=>FLIES.map((f,i)=>i).filter(open);
+function begin(day=''){wake();S=fresh('play',day);S.had=owned();keys.clear();drag=null;pips();$('goal').hidden=!day;$('toast').hidden=true;show();document.activeElement?.blur();tone(440,.4,'sine',.1,880)}
+function news(l){$('new').hidden=!l.length;txt($('new'),l.length?T.fresh(l.join(', ')):'')}
+function finish(){S.mode='end';const l=bank(),m=Math.floor(S.cam/30),nx=FLIES.findIndex(f=>f.need>D.total),ok=S.day&&D.last===S.day;
+  txt($('et'),S.done?T.won:S.rec&&S.old?(S.day?T.today:T.rec):T.out);txt($('m'),m+' m');
+  let a;if(S.day&&!ok){const t=task(S.day);a=T.prog(prog(t),t)+'.'}else a=S.day?T.dayBest(D.dayBest):T.best(best);a+=' '+T.gain(S.sparks+(S.bonus||0));
+  if(nx>0&&!l.length)a+=' '+T.wait4(T.flies[nx],FLIES[nx].need,D.total);
+  txt($('info'),a);news(l);txt($('again'),S.day&&!ok?T.retry:T.again);show()}
+function pause(){if(S.mode!=='play')return;S.mode='pause';save();txt($('et'),T.pause);txt($('m'),Math.floor(S.cam/30)+' m');txt($('info'),S.day?T.task(task(S.day)):T.wait);news([]);txt($('again'),T.go);show()}
+function home(){const l=S.had?bank():[];S=fresh('start');menu();show();if(l.length)toast(T.fresh(l.join(', ')))}
+function act(){if(S.mode==='pause'){wake();S.mode='play';S.tx=S.x;S.ty=S.y;S.inv=Math.max(S.inv,1);drag=null;show();document.activeElement?.blur()}else if(S.mode==='start')begin(dkey());else begin(S.day?dkey():'')}
+let look=-1;
+function menu(){const day=dkey(),t=task(day),ok=D.last===day,run=ok||D.last===dkey(-1)?D.streak:0;
+  txt($('tn'),T.task(t));txt($('ts'),[ok?T.done:T.prize,run>1||run&&!ok?T.streak(run):'',ok?T.tomorrow:run?'':T.each].filter(Boolean).join(' '));
+  $('flies').innerHTML=FLIES.map((f,i)=>`<button id="f${i}" aria-pressed="${i===D.skin}" aria-label="${T.flies[i]}${open(i)?'':', '+T.locked}"><canvas width="120" height="108"></canvas></button>`).join('');
+  FLIES.forEach((f,i)=>{const b=$('f'+i),c=b.firstChild.getContext('2d');c.translate(60,54);c.scale(1.85,1.85);body(c,f,true,0,0);if(!open(i)){c.globalCompositeOperation='source-atop';c.fillStyle='#2f5f58';c.fillRect(-60,-60,120,120)}
+    b.onclick=()=>{look=i;if(open(i)){D.skin=i;save();wake();tone(scale[i%5],.25,'sine',.12)}menu();$('f'+i).focus({preventScroll:true})}});
+  const i=look<0?D.skin:look,f=FLIES[i];txt($('fly'),open(i)?T.have(T.flies[i],D.total):f.wins?T.wins(T.flies[i],f.wins,D.wins):T.need(T.flies[i],f.need,D.total))}
+const at=e=>[cl(e.clientX/k-ox,16,PW-16),cl(e.clientY/k,90,VH-30)];
+cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;if(e.pointerType==='mouse'){[S.tx,S.ty]=at(e);return}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch{}});
+addEventListener('pointermove',e=>{if(S.mode!=='play')return;if(e.pointerType==='mouse'){[S.tx,S.ty]=at(e);return}
+  if(drag?.id===e.pointerId){S.tx=cl(S.tx+(e.clientX-drag.x)/k*1.25,16,PW-16);S.ty=cl(S.ty+(e.clientY-drag.y)/k*1.25,90,VH-30);drag.x=e.clientX;drag.y=e.clientY}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(drag?.id===e.pointerId)drag=null});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){keys.add(e.key);e.preventDefault()}else if(e.key==='Escape'||e.key==='p')S.mode==='pause'?act():pause();else if((e.key===' '||e.key==='Enter')&&e.target.tagName!=='BUTTON'&&!e.repeat&&['start','end','pause'].includes(S.mode)){e.preventDefault();act()}});
+addEventListener('keyup',e=>keys.delete(e.key));
+addEventListener('blur',()=>{keys.clear();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(S?.mode==='start')menu()});cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('play').onclick=()=>begin();$('daily').onclick=()=>begin(dkey());$('home').onclick=home;$('lang').onclick=()=>{speak(lang==='cs'?'en':'cs');put('ps-lang',lang);icon();menu()};$('again').onclick=act;$('pau').onclick=pause;
+function icon(){$('snd').innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/>${muted?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':'<path d="M15.5 9a4 4 0 010 6M18.3 6.5a8 8 0 010 11"/>'}</svg>`;$('snd').setAttribute('aria-label',muted?T.on:T.off)}
+$('snd').onclick=()=>{muted=!muted;icon();save();document.activeElement?.blur()};
+let last=0;function frame(n){const dt=Math.min(.033,(n-last)/1000||.001);last=n;step(Math.max(dt,.001));draw();hud();requestAnimationFrame(frame)}
+addEventListener('resize',()=>{size();draw()});
+function boot(d){load();S=fresh('start');size();S=fresh('start');if(d?.s?.mode==='play'||d?.s?.mode==='pause'){S={...S,...d.s,mode:'play'};S.had??=owned();$('goal').hidden=!S.day;pause()}else menu();pips();icon();show();requestAnimationFrame(frame)}
+boot();
+</script></body></html>
